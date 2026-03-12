@@ -1,0 +1,390 @@
+<!-- public/verify.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 40px 30px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        h2 {
+            font-size: 28px;
+            margin-bottom: 30px;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .checking {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .success {
+            color: #4ade80;
+            font-size: 70px;
+            margin: 20px 0;
+            animation: scaleIn 0.5s ease;
+        }
+        
+        @keyframes scaleIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+        
+        .ip-box {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 20px;
+            border-radius: 20px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .ip-address {
+            font-family: 'Courier New', monospace;
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        
+        .fingerprint {
+            font-size: 12px;
+            opacity: 0.7;
+            word-break: break-all;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+        
+        .info-text {
+            font-size: 16px;
+            line-height: 1.6;
+            margin: 20px 0;
+            opacity: 0.9;
+        }
+        
+        .button {
+            background: white;
+            color: #764ba2;
+            border: none;
+            padding: 16px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        .button:active {
+            transform: translateY(0);
+        }
+        
+        .steps {
+            display: flex;
+            justify-content: space-between;
+            margin: 30px 0;
+            position: relative;
+        }
+        
+        .step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-weight: bold;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .step.active .step-number {
+            background: white;
+            color: #764ba2;
+            border-color: white;
+        }
+        
+        .step.completed .step-number {
+            background: #4ade80;
+            border-color: #4ade80;
+            color: white;
+        }
+        
+        .step-label {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .steps-line {
+            position: absolute;
+            top: 20px;
+            left: 15%;
+            right: 15%;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.2);
+            z-index: 1;
+        }
+        
+        .steps-line-fill {
+            height: 100%;
+            background: #4ade80;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🔐 التحقق من الجهاز</h2>
+        
+        <!-- خطوات التحقق -->
+        <div class="steps">
+            <div class="step active" id="step1">
+                <div class="step-number">1</div>
+                <div class="step-label">قراءة البيانات</div>
+            </div>
+            <div class="step" id="step2">
+                <div class="step-number">2</div>
+                <div class="step-label">التحقق</div>
+            </div>
+            <div class="step" id="step3">
+                <div class="step-number">3</div>
+                <div class="step-label">تم بنجاح</div>
+            </div>
+            <div class="steps-line">
+                <div class="steps-line-fill" id="progressLine" style="width: 0%;"></div>
+            </div>
+        </div>
+        
+        <!-- حالة التحقق -->
+        <div id="content">
+            <div class="checking" id="checking">
+                <div class="spinner"></div>
+                <p class="info-text">جاري التحقق من بيانات جهازك...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        tg.disableVerticalSwipes(); // منع السحب للخلف
+        
+        // عناصر الصفحة
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const step3 = document.getElementById('step3');
+        const progressLine = document.getElementById('progressLine');
+        const content = document.getElementById('content');
+        
+        // تحديث الخطوات
+        function updateSteps(step) {
+            step1.classList.remove('active', 'completed');
+            step2.classList.remove('active', 'completed');
+            step3.classList.remove('active', 'completed');
+            
+            if (step === 1) {
+                step1.classList.add('active');
+                progressLine.style.width = '0%';
+            } else if (step === 2) {
+                step1.classList.add('completed');
+                step2.classList.add('active');
+                progressLine.style.width = '50%';
+            } else if (step === 3) {
+                step1.classList.add('completed');
+                step2.classList.add('completed');
+                step3.classList.add('active');
+                progressLine.style.width = '100%';
+            }
+        }
+        
+        // الحصول على IP
+        async function getIP() {
+            try {
+                // محاولة الحصول من API المحلي
+                const response = await fetch('/api/get-ip');
+                const data = await response.json();
+                return data.ip || 'unknown';
+            } catch (error) {
+                console.log('Using backup IP service');
+                // خدمات احتياطية
+                const services = [
+                    'https://api.ipify.org?format=json',
+                    'https://api.myip.com'
+                ];
+                
+                for (const service of services) {
+                    try {
+                        const res = await fetch(service);
+                        const data = await res.json();
+                        return data.ip || data.ip_address;
+                    } catch (e) {
+                        console.log('Failed:', service);
+                    }
+                }
+                return 'unknown';
+            }
+        }
+        
+        // إنشاء بصمة الجهاز
+        function getFingerprint() {
+            const components = [
+                screen.width + 'x' + screen.height,
+                screen.colorDepth,
+                navigator.language,
+                navigator.platform,
+                navigator.hardwareConcurrency,
+                new Date().getTimezoneOffset(),
+                navigator.userAgent,
+                navigator.deviceMemory || 'unknown'
+            ];
+            
+            const data = components.join('|');
+            let hash = 0;
+            for (let i = 0; i < data.length; i++) {
+                const char = data.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return Math.abs(hash).toString(16) + Math.abs(hash * 2).toString(16);
+        }
+        
+        // الدالة الرئيسية
+        async function startVerification() {
+            updateSteps(1);
+            
+            // الخطوة 1: قراءة البيانات
+            const ip = await getIP();
+            const fingerprint = getFingerprint();
+            const userId = tg.initDataUnsafe?.user?.id || 'unknown';
+            
+            // عرض IP
+            content.innerHTML = `
+                <div class="checking">
+                    <div class="ip-box">
+                        <div style="font-size: 14px; margin-bottom: 10px;">عنوان IP الخاص بك:</div>
+                        <div class="ip-address">${ip}</div>
+                        <div class="fingerprint">بصمة الجهاز: ${fingerprint.substring(0, 20)}...</div>
+                    </div>
+                    <div class="spinner"></div>
+                    <p class="info-text">جاري التحقق من البيانات...</p>
+                </div>
+            `;
+            
+            updateSteps(2);
+            await new Promise(r => setTimeout(r, 1000)); // تأخير بسيط للعرض
+            
+            // الخطوة 2: إرسال البيانات
+            const verificationData = {
+                action: 'verify_identity',
+                user_id: userId,
+                ip: ip,
+                fingerprint: fingerprint,
+                timestamp: Date.now(),
+                user_agent: navigator.userAgent,
+                platform: navigator.platform,
+                language: navigator.language
+            };
+            
+            // إرسال للبوت عبر WebApp
+            tg.sendData(JSON.stringify(verificationData));
+            
+            // الخطوة 3: عرض النتيجة
+            updateSteps(3);
+            
+            content.innerHTML = `
+                <div>
+                    <div class="success">✅</div>
+                    <h3 style="color: #4ade80; margin-bottom: 20px;">تم التحقق بنجاح!</h3>
+                    <div class="ip-box">
+                        <div style="font-size: 14px; margin-bottom: 10px;">تم تأكيد هوية جهازك</div>
+                        <div class="ip-address">${ip}</div>
+                    </div>
+                    <p class="info-text">
+                        يمكنك الآن العودة إلى البوت<br>
+                        واضغط على زر "تحديث" للدخول
+                    </p>
+                    <button class="button" onclick="closeWindow()">
+                        🔄 العودة للبوت
+                    </button>
+                </div>
+            `;
+        }
+        
+        function closeWindow() {
+            tg.close();
+        }
+        
+        // بدء التحقق تلقائياً
+        startVerification();
+    </script>
+</body>
+</html>
